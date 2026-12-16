@@ -21,7 +21,10 @@
 
   <header class="hud-header">
     <div class="brand-tag">ZENERGY.WORLD // BIOPULSORES</div>
-    <div id="status-badge" class="status-badge">ESPERANDO ETIQUETA</div>
+    <div class="hud-actions">
+      <div id="status-badge" class="status-badge">ESPERANDO ETIQUETA</div>
+      <button id="rescan-btn" class="rescan-btn hidden" aria-label="Volver a escanear" title="Volver a escanear etiqueta">↻</button>
+    </div>
   </header>
 
   <div id="scan-reticle" class="scan-reticle">
@@ -35,7 +38,7 @@
   <section id="info-card" class="info-card hidden">
     <div class="card-header">
       <span id="card-tag" class="card-tag">01 // NEUROGÉNESIS</span>
-      <button id="close-card" aria-label="Cerrar">✕</button>
+      <span id="reading-pill" class="reading-pill hidden">MODO LECTURA</span>
     </div>
     <h2 id="card-title">Síntesis de NGF y Enfoque</h2>
     <p id="card-desc">
