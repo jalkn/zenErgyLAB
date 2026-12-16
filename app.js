@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { MindARThree } from 'mindar-image-three';
 
-const TARGET_COUNT = 5;
-
 const BENEFITS_DATA = {
   ngf: {
     tag: '01 // NEUROGÉNESIS',
@@ -50,8 +48,8 @@ pillBtns.forEach(btn => {
   btn.addEventListener('click', () => showBenefit(btn.dataset.benefit));
 });
 
-function createLionsManeScene() {
-  const sceneGroup = new THREE.Group();
+function createLionsManeMesh() {
+  const group = new THREE.Group();
 
   const bodyMat = new THREE.MeshStandardMaterial({
     color: 0xfaf7f0,
@@ -59,10 +57,10 @@ function createLionsManeScene() {
     metalness: 0.05
   });
 
-  const mushroom = new THREE.Group();
   const coreGeo = new THREE.SphereGeometry(0.24, 24, 24);
   coreGeo.scale(1.15, 0.95, 0.85);
-  mushroom.add(new THREE.Mesh(coreGeo, bodyMat));
+  const coreMesh = new THREE.Mesh(coreGeo, bodyMat);
+  group.add(coreMesh);
 
   const spineGeo = new THREE.ConeGeometry(0.016, 0.16, 6);
   spineGeo.translate(0, -0.08, 0);
@@ -90,9 +88,40 @@ function createLionsManeScene() {
     instancedSpines.setMatrixAt(i, dummy.matrix);
   }
 
-  mushroom.add(instancedSpines);
-  mushroom.position.set(0, 0.08, 0.28);
-  sceneGroup.add(mushroom);
+  group.add(instancedSpines);
+  return group;
+}
+
+async function initAR() {
+  const mindarThree = new MindARThree({
+    container: document.querySelector('#ar-container'),
+    imageTargetSrc: './assets/target.mind?v=' + Date.now(),
+    uiScanning: 'no',
+    uiLoading: 'no',
+    filterMinCF: 0.0001,
+    filterBeta: 0.001
+  });
+
+  const { renderer, scene, camera } = mindarThree;
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+  scene.add(ambientLight);
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+  keyLight.position.set(1.5, 2, 2.5);
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0x00e5ff, 1.1);
+  rimLight.position.set(-1.5, -1, 1.5);
+  scene.add(rimLight);
+
+  const anchor = mindarThree.addAnchor(0);
+  const sceneGroup = new THREE.Group();
+  anchor.group.add(sceneGroup);
+
+  const lionsMane = createLionsManeMesh();
+  lionsMane.position.set(0, 0.08, 0.28);
+  sceneGroup.add(lionsMane);
 
   const ringGeo = new THREE.RingGeometry(0.46, 0.485, 64);
   const ringMat = new THREE.MeshBasicMaterial({
@@ -114,75 +143,39 @@ function createLionsManeScene() {
   }
   const particlesGeo = new THREE.BufferGeometry();
   particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-  const spores = new THREE.Points(
-    particlesGeo,
-    new THREE.PointsMaterial({ size: 0.022, color: 0x00e5ff })
-  );
+  const particlesMat = new THREE.PointsMaterial({
+    size: 0.022,
+    color: 0x00e5ff
+  });
+  const spores = new THREE.Points(particlesGeo, particlesMat);
   sceneGroup.add(spores);
 
-  return { sceneGroup, mushroom, spores };
-}
+  anchor.onTargetFound = () => {
+    statusBadge.textContent = 'ETIQUETA ACTIVA';
+    statusBadge.style.borderColor = '#00ff88';
+    statusBadge.style.color = '#00ff88';
+    scanReticle.classList.add('hidden');
+    benefitControls.classList.remove('hidden');
+    showBenefit('ngf');
+  };
 
-async function initAR() {
-  const mindarThree = new MindARThree({
-    container: document.querySelector('#ar-container'),
-    imageTargetSrc: './assets/target.mind?v=' + Date.now(),
-    uiScanning: 'no',
-    uiLoading: 'no',
-    filterMinCF: 0.0001,
-    filterBeta: 0.001
-  });
-
-  const { renderer, scene, camera } = mindarThree;
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
-  keyLight.position.set(1.5, 2, 2.5);
-  scene.add(keyLight);
-
-  const rimLight = new THREE.DirectionalLight(0x00e5ff, 1.1);
-  rimLight.position.set(-1.5, -1, 1.5);
-  scene.add(rimLight);
-
-  const animatedScenes = [];
-
-  for (let i = 0; i < TARGET_COUNT; i++) {
-    const anchor = mindarThree.addAnchor(i);
-    const sceneObj = createLionsManeScene();
-    anchor.group.add(sceneObj.sceneGroup);
-    animatedScenes.push(sceneObj);
-
-    anchor.onTargetFound = () => {
-      statusBadge.textContent = 'ETIQUETA ACTIVA';
-      statusBadge.style.borderColor = '#00ff88';
-      statusBadge.style.color = '#00ff88';
-      scanReticle.classList.add('hidden');
-      benefitControls.classList.remove('hidden');
-      showBenefit('ngf');
-    };
-
-    anchor.onTargetLost = () => {
-      statusBadge.textContent = 'ESPERANDO ETIQUETA';
-      statusBadge.style.borderColor = '#00e5ff';
-      statusBadge.style.color = '#00e5ff';
-      scanReticle.classList.remove('hidden');
-      infoCard.classList.add('hidden');
-      benefitControls.classList.add('hidden');
-    };
-  }
+  anchor.onTargetLost = () => {
+    statusBadge.textContent = 'ESPERANDO ETIQUETA';
+    statusBadge.style.borderColor = '#00e5ff';
+    statusBadge.style.color = '#00e5ff';
+    scanReticle.classList.remove('hidden');
+    infoCard.classList.add('hidden');
+    benefitControls.classList.add('hidden');
+  };
 
   await mindarThree.start();
-  statusBadge.textContent = 'ESPERANDO ETIQUETA';
 
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const t = clock.getElapsedTime();
-    for (const item of animatedScenes) {
-      item.mushroom.rotation.z = t * 0.35;
-      item.mushroom.position.z = 0.28 + Math.sin(t * 2.2) * 0.025;
-      item.spores.rotation.z = -t * 0.2;
-    }
+    lionsMane.rotation.z = t * 0.35;
+    lionsMane.position.z = 0.28 + Math.sin(t * 2.2) * 0.025;
+    spores.rotation.z = -t * 0.2;
     renderer.render(scene, camera);
   });
 }
