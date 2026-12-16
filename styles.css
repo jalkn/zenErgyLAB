@@ -1,12 +1,8 @@
 :root {
-  --bg-dark: rgba(6, 9, 14, 0.88);
-  --border-color: rgba(255, 255, 255, 0.2);
+  --bg-dark: rgba(5, 7, 11, 0.85);
+  --border-color: rgba(255, 255, 255, 0.22);
   --accent: #00e5ff;
-  --accent-soft: rgba(0, 229, 255, 0.14);
-  --active-green: #00ff88;
-  --amber: #f5b041;
   --text-main: #ffffff;
-  --text-muted: #b0b8c5;
 }
 
 * {
@@ -42,7 +38,6 @@ body, html {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
 }
 
 .hud-actions {
@@ -56,7 +51,7 @@ body, html {
   border: 1px solid var(--border-color);
   padding: 6px 10px;
   font-size: 10px;
-  letter-spacing: 1.2px;
+  letter-spacing: 1.5px;
   font-weight: bold;
   pointer-events: none;
 }
@@ -68,8 +63,6 @@ body, html {
   padding: 6px 10px;
   font-size: 10px;
   letter-spacing: 1px;
-  text-transform: uppercase;
-  transition: all 0.25s ease;
   pointer-events: none;
 }
 
@@ -84,12 +77,6 @@ body, html {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease;
-}
-
-.rescan-btn:active {
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 .rescan-btn.hidden {
@@ -104,10 +91,8 @@ body, html {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  padding: 20px;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.25s ease;
 }
 
 .scan-reticle.hidden {
@@ -115,21 +100,20 @@ body, html {
 }
 
 .circle-guide {
-  width: 240px;
-  height: 240px;
+  width: 245px;
+  height: 245px;
   border: 1.5px dashed rgba(0, 229, 255, 0.85);
   border-radius: 50%;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: pulse 2.4s infinite ease-in-out;
+  animation: pulse 2.2s infinite ease-in-out;
 }
 
 .target-crosshair {
-  font-size: 26px;
+  font-size: 24px;
   color: var(--accent);
-  opacity: 0.85;
 }
 
 .guide-title {
@@ -137,19 +121,9 @@ body, html {
   border: 1px solid var(--accent);
   color: var(--accent);
   padding: 6px 14px;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: bold;
   letter-spacing: 2px;
-  margin-bottom: 8px;
-}
-
-.guide-sub {
-  background: var(--bg-dark);
-  border: 1px solid var(--border-color);
-  padding: 8px 14px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-main);
 }
 
 @keyframes pulse {
@@ -157,9 +131,10 @@ body, html {
   50% { transform: scale(1.03); opacity: 1; }
 }
 
-.info-card {
+/* Barra compacta de lectura rápida (sin párrafos largos) */
+.info-pill {
   position: fixed;
-  bottom: 78px;
+  bottom: 74px;
   left: 16px;
   right: 16px;
   z-index: 10;
@@ -168,22 +143,21 @@ body, html {
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-color);
   border-left: 3px solid var(--accent);
-  padding: 16px;
-  transition: transform 0.25s ease, opacity 0.25s ease, border-left-color 0.25s ease;
+  padding: 11px 14px;
+  transition: transform 0.25s ease, opacity 0.25s ease;
 }
 
-.info-card.hidden {
+.info-pill.hidden {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(16px);
   pointer-events: none;
 }
 
-.card-header {
+.pill-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
-  gap: 8px;
+  margin-bottom: 4px;
 }
 
 .card-tag {
@@ -196,26 +170,20 @@ body, html {
 .reading-pill {
   font-size: 9px;
   letter-spacing: 1px;
-  color: var(--amber);
-  border: 1px solid rgba(245, 176, 65, 0.45);
-  background: rgba(245, 176, 65, 0.1);
-  padding: 2px 6px;
+  color: #f5b041;
+  border: 1px solid rgba(245, 176, 65, 0.5);
+  padding: 1px 5px;
 }
 
 .reading-pill.hidden {
   display: none;
 }
 
-.info-card h2 {
-  font-size: 15px;
-  margin-bottom: 6px;
+.card-headline {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--text-main);
   letter-spacing: 0.3px;
-}
-
-.info-card p {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-muted);
 }
 
 .benefit-controls {
@@ -243,12 +211,11 @@ body, html {
   font-size: 10px;
   letter-spacing: 1px;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 .pill-btn.active {
   border-color: var(--accent);
   color: var(--accent);
-  background: var(--accent-soft);
+  background: rgba(0, 229, 255, 0.16);
   font-weight: bold;
 }

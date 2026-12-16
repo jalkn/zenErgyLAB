@@ -20,10 +20,10 @@
   <div id="ar-container"></div>
 
   <header class="hud-header">
-    <div class="brand-tag">ZENERGY.WORLD // BIOPULSORES</div>
+    <div class="brand-tag">ZENERGY.WORLD</div>
     <div class="hud-actions">
-      <div id="status-badge" class="status-badge">ESPERANDO ETIQUETA</div>
-      <button id="rescan-btn" class="rescan-btn hidden" aria-label="Volver a escanear" title="Volver a escanear etiqueta">↻</button>
+      <div id="status-badge" class="status-badge">ESPERANDO</div>
+      <button id="rescan-btn" class="rescan-btn hidden" aria-label="Re-escanear" title="Volver a escanear">↻</button>
     </div>
   </header>
 
@@ -31,25 +31,21 @@
     <div class="circle-guide">
       <div class="target-crosshair">+</div>
     </div>
-    <p class="guide-title">ESCANEA LA ETIQUETA</p>
-    <p class="guide-sub">Enfoca el círculo completo de<br><strong>LION'S MANE 500MGRS</strong></p>
+    <p class="guide-title">ENCUADRA LA ETIQUETA</p>
   </div>
 
-  <section id="info-card" class="info-card hidden">
-    <div class="card-header">
-      <span id="card-tag" class="card-tag">01 // NEUROGÉNESIS</span>
-      <span id="reading-pill" class="reading-pill hidden">MODO LECTURA</span>
+  <section id="info-pill" class="info-pill hidden">
+    <div class="pill-top">
+      <span id="card-tag" class="card-tag">01 // ENFOQUE</span>
+      <span id="reading-pill" class="reading-pill hidden">FIJO</span>
     </div>
-    <h2 id="card-title">Síntesis de NGF y Enfoque</h2>
-    <p id="card-desc">
-      Hericenonas y erinacinas bioactivas que estimulan el Factor de Crecimiento Nervioso para claridad cognitiva profunda.
-    </p>
+    <p id="card-headline" class="card-headline">Claridad mental y síntesis de NGF</p>
   </section>
 
   <nav id="benefit-controls" class="benefit-controls hidden">
-    <button class="pill-btn active" data-benefit="ngf">01. ENFOQUE</button>
-    <button class="pill-btn" data-benefit="memory">02. MEMORIA</button>
-    <button class="pill-btn" data-benefit="dose">03. DOSIS 500MG</button>
+    <button class="pill-btn active" data-benefit="ngf">01 ENFOQUE</button>
+    <button class="pill-btn" data-benefit="memory">02 MEMORIA</button>
+    <button class="pill-btn" data-benefit="dose">03 500MG</button>
   </nav>
 
   <script type="module" src="./app.js"></script>
