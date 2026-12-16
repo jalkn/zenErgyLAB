@@ -1,5 +1,5 @@
 # ==============================================================================
-# ZENERGY.WORLD // WebAR Root Generator & Target Compiler (run.ps1)
+# ZENERGY.WORLD // WebAR Root Generator & Multi-Target Compiler (run.ps1)
 # Genera index.html, styles.css, app.js en la raíz y compila ./assets/target.mind
 # ==============================================================================
 
@@ -8,7 +8,6 @@ $ErrorActionPreference = "Stop"
 $rootDir   = $PSScriptRoot
 $assetsDir = Join-Path $rootDir "assets"
 
-# 1. Crear carpeta assets en la raíz
 New-Item -ItemType Directory -Path $assetsDir -Force | Out-Null
 
 function Write-Utf8NoBom {
@@ -20,7 +19,7 @@ function Write-Utf8NoBom {
     [System.IO.File]::WriteAllText($Path, $Content, $utf8NoBom)
 }
 
-# 2. Generar .gitignore para mantener limpio el despliegue en GitHub Pages
+# 1. .gitignore limpio para GitHub Pages
 $gitignoreContent = @'
 node_modules/
 package.json
@@ -31,13 +30,20 @@ bashes/
 '@
 Write-Utf8NoBom -Path (Join-Path $rootDir ".gitignore") -Content $gitignoreContent
 
-# 3. Generar index.html en la raíz
+# 2. Buscar imágenes target-* ordenadas por nombre
+$targetImages = Get-ChildItem -Path $assetsDir -File |
+    Where-Object { $_.Name -match '^target-.*\.(png|jpe?g)$' } |
+    Sort-Object Name
+
+$targetCount = [Math]::Max(1, $targetImages.Count)
+
+# 3. Generar index.html
 $indexHtml = @'
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Lion's Mane AR | zenergy.world</title>
   <link rel="stylesheet" href="./styles.css" />
 
@@ -56,7 +62,7 @@ $indexHtml = @'
 
   <header class="hud-header">
     <div class="brand-tag">ZENERGY.WORLD // BIOPULSORES</div>
-    <div id="status-badge" class="status-badge">ESPERANDO ETIQUETA</div>
+    <div id="status-badge" class="status-badge">INICIANDO CÁMARA</div>
   </header>
 
   <div id="scan-reticle" class="scan-reticle">
@@ -64,7 +70,7 @@ $indexHtml = @'
       <div class="target-crosshair">+</div>
     </div>
     <p class="guide-title">ESCANEA LA ETIQUETA</p>
-    <p class="guide-sub">Enfoca el símbolo ZENERGY y texto<br><strong>LION'S MANE</strong></p>
+    <p class="guide-sub">Encuadra el círculo completo<br><strong>LION'S MANE 500MGRS</strong></p>
   </div>
 
   <section id="info-card" class="info-card hidden">
@@ -89,7 +95,7 @@ $indexHtml = @'
 </html>
 '@
 
-# 4. Generar styles.css en la raíz
+# 4. Generar styles.css
 $stylesCss = @'
 :root {
   --bg-dark: rgba(5, 7, 10, 0.9);
@@ -110,6 +116,7 @@ body, html {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  touch-action: none;
   background: #000;
   color: var(--text-main);
 }
@@ -173,8 +180,8 @@ body, html {
 }
 
 .circle-guide {
-  width: 230px;
-  height: 230px;
+  width: 240px;
+  height: 240px;
   border: 1.5px dashed rgba(0, 229, 255, 0.75);
   border-radius: 50%;
   margin-bottom: 18px;
@@ -301,10 +308,12 @@ body, html {
 }
 '@
 
-# 5. Generar app.js en la raíz
-$appJs = @'
+# 5. Generar app.js con soporte multi-target y filtro anti-vibración
+$appJs = @"
 import * as THREE from 'three';
 import { MindARThree } from 'mindar-image-three';
+
+const TARGET_COUNT = $targetCount;
 
 const BENEFITS_DATA = {
   ngf: {
@@ -353,8 +362,8 @@ pillBtns.forEach(btn => {
   btn.addEventListener('click', () => showBenefit(btn.dataset.benefit));
 });
 
-function createLionsManeMesh() {
-  const group = new THREE.Group();
+function createLionsManeScene() {
+  const sceneGroup = new THREE.Group();
 
   const bodyMat = new THREE.MeshStandardMaterial({
     color: 0xfaf7f0,
@@ -362,10 +371,10 @@ function createLionsManeMesh() {
     metalness: 0.05
   });
 
+  const mushroom = new THREE.Group();
   const coreGeo = new THREE.SphereGeometry(0.24, 24, 24);
   coreGeo.scale(1.15, 0.95, 0.85);
-  const coreMesh = new THREE.Mesh(coreGeo, bodyMat);
-  group.add(coreMesh);
+  mushroom.add(new THREE.Mesh(coreGeo, bodyMat));
 
   const spineGeo = new THREE.ConeGeometry(0.016, 0.16, 6);
   spineGeo.translate(0, -0.08, 0);
@@ -393,38 +402,9 @@ function createLionsManeMesh() {
     instancedSpines.setMatrixAt(i, dummy.matrix);
   }
 
-  group.add(instancedSpines);
-  return group;
-}
-
-async function initAR() {
-  const mindarThree = new MindARThree({
-    container: document.querySelector('#ar-container'),
-    imageTargetSrc: './assets/target.mind',
-    uiScanning: 'no',
-    uiLoading: 'no'
-  });
-
-  const { renderer, scene, camera } = mindarThree;
-
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
-  scene.add(ambientLight);
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
-  keyLight.position.set(1.5, 2, 2.5);
-  scene.add(keyLight);
-
-  const rimLight = new THREE.DirectionalLight(0x00e5ff, 1.1);
-  rimLight.position.set(-1.5, -1, 1.5);
-  scene.add(rimLight);
-
-  const anchor = mindarThree.addAnchor(0);
-  const sceneGroup = new THREE.Group();
-  anchor.group.add(sceneGroup);
-
-  const lionsMane = createLionsManeMesh();
-  lionsMane.position.set(0, 0.08, 0.28);
-  sceneGroup.add(lionsMane);
+  mushroom.add(instancedSpines);
+  mushroom.position.set(0, 0.08, 0.28);
+  sceneGroup.add(mushroom);
 
   const ringGeo = new THREE.RingGeometry(0.46, 0.485, 64);
   const ringMat = new THREE.MeshBasicMaterial({
@@ -446,39 +426,75 @@ async function initAR() {
   }
   const particlesGeo = new THREE.BufferGeometry();
   particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-  const particlesMat = new THREE.PointsMaterial({
-    size: 0.022,
-    color: 0x00e5ff
-  });
-  const spores = new THREE.Points(particlesGeo, particlesMat);
+  const spores = new THREE.Points(
+    particlesGeo,
+    new THREE.PointsMaterial({ size: 0.022, color: 0x00e5ff })
+  );
   sceneGroup.add(spores);
 
-  anchor.onTargetFound = () => {
-    statusBadge.textContent = 'ETIQUETA ACTIVA';
-    statusBadge.style.borderColor = '#00ff88';
-    statusBadge.style.color = '#00ff88';
-    scanReticle.classList.add('hidden');
-    benefitControls.classList.remove('hidden');
-    showBenefit('ngf');
-  };
+  return { sceneGroup, mushroom, spores };
+}
 
-  anchor.onTargetLost = () => {
-    statusBadge.textContent = 'ESPERANDO ETIQUETA';
-    statusBadge.style.borderColor = '#00e5ff';
-    statusBadge.style.color = '#00e5ff';
-    scanReticle.classList.remove('hidden');
-    infoCard.classList.add('hidden');
-    benefitControls.classList.add('hidden');
-  };
+async function initAR() {
+  const mindarThree = new MindARThree({
+    container: document.querySelector('#ar-container'),
+    imageTargetSrc: './assets/target.mind?v=' + Date.now(),
+    uiScanning: 'no',
+    uiLoading: 'no',
+    filterMinCF: 0.0001,
+    filterBeta: 0.001
+  });
+
+  const { renderer, scene, camera } = mindarThree;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+  keyLight.position.set(1.5, 2, 2.5);
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0x00e5ff, 1.1);
+  rimLight.position.set(-1.5, -1, 1.5);
+  scene.add(rimLight);
+
+  const animatedScenes = [];
+
+  for (let i = 0; i < TARGET_COUNT; i++) {
+    const anchor = mindarThree.addAnchor(i);
+    const sceneObj = createLionsManeScene();
+    anchor.group.add(sceneObj.sceneGroup);
+    animatedScenes.push(sceneObj);
+
+    anchor.onTargetFound = () => {
+      statusBadge.textContent = 'ETIQUETA ACTIVA';
+      statusBadge.style.borderColor = '#00ff88';
+      statusBadge.style.color = '#00ff88';
+      scanReticle.classList.add('hidden');
+      benefitControls.classList.remove('hidden');
+      showBenefit('ngf');
+    };
+
+    anchor.onTargetLost = () => {
+      statusBadge.textContent = 'ESPERANDO ETIQUETA';
+      statusBadge.style.borderColor = '#00e5ff';
+      statusBadge.style.color = '#00e5ff';
+      scanReticle.classList.remove('hidden');
+      infoCard.classList.add('hidden');
+      benefitControls.classList.add('hidden');
+    };
+  }
 
   await mindarThree.start();
+  statusBadge.textContent = 'ESPERANDO ETIQUETA';
 
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const t = clock.getElapsedTime();
-    lionsMane.rotation.z = t * 0.35;
-    lionsMane.position.z = 0.28 + Math.sin(t * 2.2) * 0.025;
-    spores.rotation.z = -t * 0.2;
+    for (const item of animatedScenes) {
+      item.mushroom.rotation.z = t * 0.35;
+      item.mushroom.position.z = 0.28 + Math.sin(t * 2.2) * 0.025;
+      item.spores.rotation.z = -t * 0.2;
+    }
     renderer.render(scene, camera);
   });
 }
@@ -489,47 +505,33 @@ initAR().catch((err) => {
   statusBadge.style.borderColor = '#ff4444';
   statusBadge.style.color = '#ff4444';
 });
-'@
+"@
 
 Write-Utf8NoBom -Path (Join-Path $rootDir "index.html") -Content $indexHtml
 Write-Utf8NoBom -Path (Join-Path $rootDir "styles.css") -Content $stylesCss
 Write-Utf8NoBom -Path (Join-Path $rootDir "app.js")     -Content $appJs
 
-Write-Host "`n[OK] Archivos WebAR generados en la raíz: $rootDir" -ForegroundColor Cyan
+Write-Host "`n[OK] Archivos WebAR generados ($targetCount target(s) configurados)" -ForegroundColor Cyan
 
-# 6. Compilación de ./assets/target.mind (soporta .png, .jpg, .jpeg)
+# 6. Compilación multi-target de ./assets/target.mind
 $targetMindPath = Join-Path $assetsDir "target.mind"
-$targetImage = Get-ChildItem -Path $assetsDir -File |
-    Where-Object { $_.Extension -match '^\.(png|jpe?g)$' } |
-    Sort-Object LastWriteTime -Descending |
-    Select-Object -First 1
 
-if ($null -eq $targetImage) {
-    if (Test-Path $targetMindPath) {
-        $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
-        Write-Host "`n[OK] Usando ./assets/target.mind existente ($sizeKb KB).`n" -ForegroundColor Green
-        exit 0
-    }
-    Write-Host "`n[PENDIENTE] No se encontró imagen (.png/.jpg/.jpeg) ni target.mind en ./assets/" -ForegroundColor Yellow
-    Write-Host "  1. Coloca target-01.jpeg o target.mind dentro de: $assetsDir"
-    Write-Host "  2. Vuelve a ejecutar ./run.ps1`n"
+if ($targetImages.Count -eq 0) {
+    Write-Host "`n[PENDIENTE] No se encontraron imágenes target-* en ./assets/" -ForegroundColor Yellow
     exit 0
 }
 
-# Saltar recompilación si target.mind ya es más reciente que la imagen fuente
-if ((Test-Path $targetMindPath) -and ((Get-Item $targetMindPath).LastWriteTime -ge $targetImage.LastWriteTime)) {
+$newestImgTime = ($targetImages | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime
+if ((Test-Path $targetMindPath) -and ((Get-Item $targetMindPath).LastWriteTime -ge $newestImgTime)) {
     $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
-    Write-Host "`n[OK] ./assets/target.mind ya está actualizado respecto a $($targetImage.Name) ($sizeKb KB).`n" -ForegroundColor Green
+    Write-Host "`n[OK] ./assets/target.mind ya está actualizado ($sizeKb KB).`n" -ForegroundColor Green
     exit 0
 }
 
-$targetImgPath = $targetImage.FullName
-$mimeType = if ($targetImage.Extension -match '^\.jpe?g$') { "image/jpeg" } else { "image/png" }
-
-Write-Host "`n[COMPILANDO] Imagen detectada: $($targetImage.Name) ($mimeType)" -ForegroundColor Yellow
+Write-Host "`n[COMPILANDO] $($targetImages.Count) imagen(es): $($targetImages.Name -join ', ')" -ForegroundColor Yellow
 
 if (-not (Get-Command "node" -ErrorAction SilentlyContinue)) {
-    Write-Host "[AVISO] Node.js no está instalado. Compila manualmente en: https://hiukim.github.io/mind-ar-js-doc/tools/compile/" -ForegroundColor Red
+    Write-Host "[AVISO] Node.js no está instalado." -ForegroundColor Red
     exit 0
 }
 
@@ -545,9 +547,8 @@ $compileScript = @'
 import { chromium } from 'playwright';
 import fs from 'fs';
 
-const imgPath  = process.argv[2];
-const outPath  = process.argv[3];
-const mimeType = process.argv[4] || 'image/jpeg';
+const outPath = process.argv[2];
+const imgArgs = process.argv.slice(3);
 
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
@@ -557,12 +558,25 @@ const htmlContent = [
   '<script type="importmap">{"imports":{"mindar-image":"https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"}}</script>',
   '</head><body><script type="module">',
   "import { Compiler } from 'mindar-image';",
-  'window.compileTarget = async (dataUrl) => {',
-  '  const img = new Image();',
-  '  img.src = dataUrl;',
-  '  await img.decode();',
+  'window.compileTargets = async (dataUrls) => {',
+  '  const imgs = await Promise.all(dataUrls.map(async (url) => {',
+  '    const img = new Image();',
+  '    img.src = url;',
+  '    await img.decode();',
+  '    const maxDim = 800;',
+  '    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));',
+  '    const canvas = document.createElement("canvas");',
+  '    canvas.width = Math.round(img.width * scale);',
+  '    canvas.height = Math.round(img.height * scale);',
+  '    const ctx = canvas.getContext("2d");',
+  '    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);',
+  '    const resized = new Image();',
+  '    resized.src = canvas.toDataURL("image/png");',
+  '    await resized.decode();',
+  '    return resized;',
+  '  }));',
   '  const compiler = new Compiler();',
-  '  await compiler.compileImageTargets([img], (progress) => {',
+  '  await compiler.compileImageTargets(imgs, (progress) => {',
   "    console.log('PROGRESS:' + progress.toFixed(1));",
   '  });',
   '  const buffer = await compiler.exportData();',
@@ -580,12 +594,15 @@ page.on('console', msg => {
   }
 });
 
-const base64Img = fs.readFileSync(imgPath).toString('base64');
-const dataUrl = `data:${mimeType};base64,${base64Img}`;
+const dataUrls = imgArgs.map(entry => {
+  const [filePath, mime] = entry.split('|');
+  const b64 = fs.readFileSync(filePath).toString('base64');
+  return `data:${mime};base64,${b64}`;
+});
 
-const byteArray = await page.evaluate(async (url) => {
-  return await window.compileTarget(url);
-}, dataUrl);
+const byteArray = await page.evaluate(async (urls) => {
+  return await window.compileTargets(urls);
+}, dataUrls);
 
 console.log('');
 fs.writeFileSync(outPath, Buffer.from(byteArray));
@@ -595,8 +612,14 @@ await browser.close();
 $compileMjsPath = Join-Path $rootDir "compile.mjs"
 Write-Utf8NoBom -Path $compileMjsPath -Content $compileScript
 
+$argList = @($compileMjsPath, $targetMindPath)
+foreach ($img in $targetImages) {
+    $mime = if ($img.Extension -match '^\.jpe?g$') { "image/jpeg" } else { "image/png" }
+    $argList += "$($img.FullName)|$mime"
+}
+
 try {
-    node $compileMjsPath $targetImgPath $targetMindPath $mimeType
+    & node @argList
     if ((Test-Path $targetMindPath) -and ((Get-Item $targetMindPath).Length -gt 1024)) {
         $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
         Write-Host "[LISTO] ./assets/target.mind generado exitosamente ($sizeKb KB)." -ForegroundColor Green
