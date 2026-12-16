@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <link class="icon" type="image/png" href="img/favicon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JAKO VAULT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Plus+Jakarta+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = { 
+            theme: { 
+                extend: { 
+                    screens: { 'xs': '400px' },
+                    colors: { 
+                        'jako-bg': 'var(--jako-bg)',
+                        'jako-text': 'var(--jako-text)',
+                        'jako-border': 'var(--jako-border)',
+                        'jako-glass': 'var(--jako-glass)',
+                        'jako-led': 'var(--jako-led)',
+                    },
+                    fontFamily: { 
+                        'sans': ['Orbitron', 'sans-serif'],
+                        'mono': ['Orbitron', 'monospace'],
+                        'body': ['Plus Jakarta Sans', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root[data-theme="dark"] {
+            --jako-bg: rgba(14, 20, 10, 0.98); /* Ajustado hacia musgo profundo */
+            --jako-text: #ffffff;
+            --jako-border: rgba(255, 255, 255, 0.02);
+            --jako-glass: rgba(0, 0, 0, 0.6);
+            --jako-led: rgba(255, 255, 255, 0.75);
+            --gradient-start: rgba(34, 197, 94, 0.08); /* Verde Esmeralda sutil */
+            --gradient-mid: rgba(4, 15, 8, 0.95);       /* Verde bosque profundo */
+            --gradient-end: #020617;
+        }
+
+        body { 
+            overscroll-behavior: none;
+            background-color: var(--jako-bg);
+        }
+
+        #page-bg-overlay {
+            background: radial-gradient(circle at 50% 50%, var(--gradient-start) 15%, var(--gradient-mid) 80%, var(--gradient-end) 100%);
+        }
+
+        /* Contorno Grabado sutil que interactúa suavemente con el fondo */
+        .laser-light-catch {
+            color: rgb(255, 255, 255);
+            filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.25));
+        }
+
+        /* Animación fluida de propagación de ondas del background */
+        @keyframes ripple-out {
+            0% {
+                transform: scale(0.85);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(3.5);
+                opacity: 0;
+            }
+        }
+
+        .puls-bg-wave {
+            transform-origin: center;
+            animation: ripple-out 3.2s cubic-bezier(0.1, 0.8, 0.15, 1) forwards;
+            will-change: transform, opacity;
+        }
+
+        /* Transición suave para cambiar las opacidades de las siluetas halftone */
+        .halftone-silhouette {
+            transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-jako-text selection:text-jako-bg overflow-hidden h-screen w-screen transition-colors duration-500 text-jako-text font-body">
+
+    <div id="page-bg-overlay" class="fixed inset-0 z-10 translate-z-0 flex flex-col justify-between h-full w-full">
+        
+        <div class="absolute inset-0 z-0 pointer-events-none opacity-20 flex items-center justify-center">
+            <svg class="w-[85vw] h-[85vh] max-w-[800px] max-h-[800px] text-emerald-500/30" viewBox="0 0 400 400" fill="currentColor">
+                <defs>
+                    <pattern id="halftone-pattern" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <circle cx="2" cy="2" r="1.8" fill="currentColor" />
+                        <circle cx="8" cy="8" r="3" fill="currentColor" />
+                    </pattern>
+                    <mask id="halftone-mask">
+                        <rect width="100%" height="100%" fill="url(#halftone-pattern)" />
+                    </mask>
+                </defs>
+
+                <g mask="url(#halftone-mask)">
+                    <path id="sh-FOCUS" class="halftone-silhouette opacity-100" d="M200,80 C110,80 80,130 80,200 C80,270 110,320 200,320 C290,320 320,270 320,200 C320,130 290,80 200,80 Z M150,140 Q130,220 180,240 T260,180" />
+                    
+                    <path id="sh-ZEN" class="halftone-silhouette opacity-0" d="M200,120 C120,120 70,160 70,220 C70,280 120,300 200,300 C280,300 330,280 330,220 C330,160 280,120 200,120 Z M200,240 C170,240 140,220 140,200 C140,180 170,160 200,160 C230,160 260,180 260,200 C260,220 230,240 200,240 Z" />
+                    
+                    <g id="sh-STAMINA" class="halftone-silhouette opacity-0">
+                        <path d="M160,320 Q140,200 180,100 Q195,90 200,100 Q170,210 180,320 Z" />
+                        <path d="M120,320 Q110,240 140,150 Q155,145 150,155 Q130,245 140,320 Z" />
+                        <path d="M240,320 Q260,180 220,80 Q210,75 215,85 Q245,185 220,320 Z" />
+                    </g>
+                    
+                    <g id="sh-CORE" class="halftone-silhouette opacity-0">
+                        <path d="M200,320 C100,320 60,240 60,180 C60,120 120,100 200,100 C280,100 340,120 340,180 C340,240 300,320 200,320 Z" />
+                        <path d="M200,320 C120,320 90,260 90,210 C90,160 140,140 200,140 C260,140 310,160 310,210 C310,260 280,320 200,320 Z" />
+                        <path d="M200,320 C150,320 120,280 120,240 C120,200 150,180 200,180 C250,180 280,200 280,240 C280,280 250,320 200,320 Z" />
+                    </g>
+                </g>
+            </svg>
+        </div>
+
+        <svg id="bg-wave-system" class="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+            </svg>
+
+        <header class="w-full shrink-0 z-50 bg-transparent py-5 px-9 flex justify-center items-center">
+            <div class="w-full max-w-[480px] sm:max-w-[675px] flex items-center justify-between gap-3">
+                <div class="opacity-0 p-3 text-[13.5px] font-mono leading-none select-none">◀</div>
+                
+                <div class="flex items-center justify-center gap-4 w-full max-w-[270px]"> 
+                    <img src="img/lift.png" alt="Back" class="h-[28px] sm:h-[28px] w-auto object-contain filter drop-shadow-[0_0_1px_rgba(255,255,255,0.3)]" />
+                    
+                    <span class="laser-light-catch text-[14px] md:text-[17px] tracking-[0.3em] uppercase font-mono">BIORUSH</span>
+                </div>
+
+                <div class="opacity-0 p-3 text-[13.5px] font-mono leading-none select-none">▶</div>
+            </div>
+        </header>
+
+        <main id="main-vault" class="flex-1 w-full flex items-center justify-center relative overflow-hidden z-10 px-6">
+            <div id="artepanel-pack-container" class="relative w-[50vw] h-[50vw] sm:w-[50vw] sm:h-[50vw] md:w-[30vh] md:h-[30vh] max-w-[300px] max-h-[300px] min-w-[225px] min-h-[225px] aspect-square shrink-0 rounded-full overflow-hidden [clip-path:circle(50%)] isolate translate-z-0 drop-shadow-[0_25px_60px_rgba(0,0,0,0.95)] cursor-pointer">
+                <div id="artepanel-mask-wrapper" class="w-full h-full relative overflow-hidden [clip-path:circle(50%)] transition-all duration-500 bg-cover bg-center" style="background-image: url('img/45caps.png');">
+                    
+                    <div class="absolute inset-0 flex items-center justify-center p-5 z-20">
+                        <svg id="laser-vector-target" viewBox="0 0 400 400" class="w-full h-full fill-none stroke-current text-white transition-all duration-500 origin-center">
+                            <g id="sandwatch-group" class="origin-center opacity-100 transition-all duration-500 style-gpu">
+                                <path d="M 90,90 L 310,90 L 90,310 L 310,310 Z" class="stroke-white/10" stroke-width="3" />
+                                <path d="M 90,90 Q 200,130 310,90" class="stroke-white/10" stroke-width="3" />
+                                <path d="M 90,310 Q 200,270 310,310" stroke-dasharray="4 4" class="stroke-white/15" stroke-width="3" />
+                                <text id="z-dial" x="200" y="220" text-anchor="middle" class="fill-white font-black text-[39px] tracking-[0.3em] font-sans">1P1</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+
+        <footer class="w-full shrink-0 z-50 bg-transparent pb-8 pt-2 px-9 flex flex-col justify-center items-center gap-4">
+            
+            <div class="flex items-center gap-6 justify-center">
+                <button onclick="seleccionarDirecto('FOCUS')" id="btn-FOCUS" class="w-2.5 h-2.5 rounded-full bg-white transition-all duration-300 shadow-[0_0_8px_#ffffff] scale-125" title="Focus - Lion's Mane"></button>
+                <button onclick="seleccionarDirecto('ZEN')" id="btn-ZEN" class="w-2.5 h-2.5 rounded-full bg-white/20 hover:bg-white/60 transition-all duration-300" title="Zen - Reishi"></button>
+                <button onclick="seleccionarDirecto('STAMINA')" id="btn-STAMINA" class="w-2.5 h-2.5 rounded-full bg-white/20 hover:bg-white/60 transition-all duration-300" title="Stamina - Cordyceps"></button>
+                <button onclick="seleccionarDirecto('CORE')" id="btn-CORE" class="w-2.5 h-2.5 rounded-full bg-white/20 hover:bg-white/60 transition-all duration-300" title="Core - Turkey Tail"></button>
+            </div>
+
+            <div class="w-full max-w-[480px] sm:max-w-[675px] flex items-center justify-between gap-3">
+                <button onclick="navegarVariante(-1)" class="opacity-50 hover:opacity-100 transition-opacity duration-300 p-3 text-[13.5px] font-mono leading-none text-white">◀</button>
+                <svg class="w-full max-w-[270px] h-6 fill-none" viewBox="0 0 200 16">
+                    <text id="laser-variant-title-footer" x="50%" y="13" text-anchor="middle" class="laser-light-catch fill-current font-mono text-[7px] md:text-[9px] tracking-[0.3em] uppercase transition-all duration-500 font-mono">
+                        PULSOR FOCUS
+                    </text>
+                </svg>
+                <button id="biorush-variants-container" onclick="navegarVariante(1)" class="opacity-50 hover:opacity-100 transition-opacity duration-300 p-3 text-[13.5px] font-mono leading-none text-white">▶</button>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. CONFIGURACIÓN DE VARIANTES LINEALES EXCLUSIVAS BIORUSH
+        // =========================================================================
+        const BIORUSH_CATALOG = {
+            'FOCUS': { 
+                label: 'PULSOR FOCUS', desc: 'Enfoque y claridad cognitiva', 
+                spec: 'LION’S MANE', cant: '45X500MGRS', price: '$70MIL', id: 'PULS45F',
+                img: 'img/45caps.png', imgBack: 'img/45mane.png', imgRaw: 'img/maneRaw.png',
+                telemetry: { COL: '24°', FRU: '18°', SEC: '40°' },
+                benefits: ['NEUROGÉNESIS', 'CLARIDAD COGNITIVA', 'MEMORIA FLUIDA', 'OPTIMIZACIÓN SINÁPTICA', 'ENFOQUE PROFUNDO']
+            },
+            'ZEN': { 
+                label: 'PULSOR ZEN', desc: 'Silencio mental óptimo', 
+                spec: 'REISHI', cant: '45X500MGRS', price: '$70MIL', id: 'PULS45Z',
+                img: 'img/45caps.png', imgBack: 'img/45reishi.png', imgRaw: 'img/reishiRaw.png',
+                telemetry: { COL: '22°', FRU: '16°', SEC: '38°' },
+                benefits: ['REDUCCIÓN CORTISOL', 'CALMA PROFUNDA', 'REGULACIÓN NERVIOSA', 'DESCANSO REPARADOR', 'ADAPTACIÓN AL ESTRÉS']
+            },
+            'STAMINA': { 
+                label: 'PULSOR STAMINA', desc: 'Potencia celular óptima', 
+                spec: 'CORDYCEPS', cant: '45X500MGRS', price: '$70MIL', id: 'PULS45S',
+                img: 'img/45caps.png', imgBack: 'img/45cordy.png', imgRaw: 'img/cordyRaw.png',
+                telemetry: { COL: '20°', FRU: '15°', SEC: '42°' },
+                benefits: ['POTENCIA AERÓBICA', 'ENERGÍA CELULAR (ATP)', 'RESISTENCIA FÍSICA', 'OXIGENACIÓN SANGUÍNEA', 'RECUPERACIÓN RÁPIDA']
+            },
+            'CORE': { 
+                label: 'PULSOR CORE', desc: 'Respuesta inmune óptima', 
+                spec: 'TURKEY TAIL', cant: '45X500MGRS', price: '$70MIL', id: 'PULS45C',
+                img: 'img/45caps.png', imgBack: 'img/45turkey.png', imgRaw: 'img/turkeyRaw.png',
+                telemetry: { COL: '23°', FRU: '19°', SEC: '40°' },
+                benefits: ['RESPUESTA INMUNE', 'BIOMA INTESTINAL', 'DEFENSA CELULAR', 'ANTIOXIDANTE', 'PROTECCIÓN SISTÉMICA']
+            }
+        };
+
+        let currentBioVariant = 'FOCUS';
+
+        const $ = id => document.getElementById(id);
+
+        function navegarVariante(direccion) {
+            const variantsKeys = Object.keys(BIORUSH_CATALOG);
+            let currentIndex = variantsKeys.indexOf(currentBioVariant);
+            currentIndex = (currentIndex + direccion + variantsKeys.length) % variantsKeys.length;
+            seleccionarDirecto(variantsKeys[currentIndex]);
+        }
+
+        // Selección directa que sincroniza siluetas de fondo, indicadores de luz y ondas expansivas
+        function seleccionarDirecto(key) {
+            currentBioVariant = key;
+            const data = BIORUSH_CATALOG[currentBioVariant];
+
+            // 1. Actualizar título e imagen central
+            const labelTitleFooter = $('laser-variant-title-footer');
+            if (labelTitleFooter) labelTitleFooter.textContent = data.label;
+            
+            const wrapper = $('artepanel-mask-wrapper');
+            if (wrapper) wrapper.style.backgroundImage = `url('${data.img}')`;
+
+            // 2. Transición de Siluetas de Hongos (Halftone)
+            Object.keys(BIORUSH_CATALOG).forEach(k => {
+                const element = $(`sh-${k}`);
+                if (element) {
+                    if (k === currentBioVariant) {
+                        element.classList.remove('opacity-0');
+                        element.classList.add('opacity-100');
+                    } else {
+                        element.classList.remove('opacity-100');
+                        element.classList.add('opacity-0');
+                    }
+                }
+            });
+
+            // 3. Luces Indicadoras en el Footer
+            Object.keys(BIORUSH_CATALOG).forEach(k => {
+                const indicator = $(`btn-${k}`);
+                if (indicator) {
+                    if (k === currentBioVariant) {
+                        indicator.className = "w-2.5 h-2.5 rounded-full bg-white transition-all duration-300 shadow-[0_0_12px_#ffffff] scale-125";
+                    } else {
+                        indicator.className = "w-2.5 h-2.5 rounded-full bg-white/20 hover:bg-white/60 transition-all duration-300";
+                    }
+                }
+            });
+
+            // 4. Disparar Pulso Inmediato en el Fondo
+            desplegarOndaBiocinetica();
+
+            if (navigator.vibrate) navigator.vibrate(10);
+        }
+
+        // =========================================================================
+        // 2. SISTEMA DE PROPAGACIÓN DINÁMICA DE ONDAS EN SEGUNDO PLANO (PULS)
+        // =========================================================================
+        function desplegarOndaBiocinetica(frecuenciaModuladora = 1) {
+            const system = $('bg-wave-system');
+            if (!system) return;
+
+            // Generamos una onda vectorial SVG que nace del centro (500, 500)
+            const strokeWidth = (0.5 + Math.random() * 1.5) * frecuenciaModuladora;
+            const dashArray = Math.random() > 0.5 ? "6 12" : "none";
+            const id = "wave_" + Date.now();
+
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("id", id);
+            circle.setAttribute("cx", "500");
+            circle.setAttribute("cy", "500");
+            circle.setAttribute("r", "120"); // Radio cercano al borde exterior del acrílico central (240px de diámetro equivalente)
+            circle.setAttribute("fill", "none");
+            circle.setAttribute("stroke", "rgba(34, 197, 94, 0.45)"); // Tono musgo luminoso / esmeralda
+            circle.setAttribute("stroke-width", strokeWidth);
+            if (dashArray !== "none") {
+                circle.setAttribute("stroke-dasharray", dashArray);
+            }
+            circle.setAttribute("class", "puls-bg-wave");
+
+            system.appendChild(circle);
+
+            // Eliminar elemento del DOM después de que termine la animación de expansión
+            setTimeout(() => {
+                circle.remove();
+            }, 3200);
+        }
+
+        // =========================================================================
+        // 3. MONITOR DE TELEMETRÍA BIOLÓGICA (RECONSTRUIDO EN TIEMPO REAL)
+        // =========================================================================
+        let isDialTextRevealed = true;
+
+        function updateZ() {
+            const now = new Date();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+
+            let setsStage = 1;  
+            let repsStage = 1;  
+            let currentAction = 'P'; 
+
+            if (seconds % 2 !== 0) {
+                const progress1s = now.getMilliseconds() / 1000; 
+                setsStage = Math.floor(progress1s * 12) + 1;
+                repsStage = 13 - setsStage; 
+                if (progress1s < 0.25) currentAction = 'P';
+                else if (progress1s < 0.5) currentAction = 'U';
+                else if (progress1s < 0.75) currentAction = 'L';
+                else currentAction = 'S';
+            } else {
+                setsStage = Math.floor((minutes % 12) + 1);
+                if (seconds < 30) {
+                    const subSlot = Math.floor((seconds % 30) / 7.5);
+                    currentAction = ["PL", "PU", "LU", "SU"][subSlot] || "PL";
+                    repsStage = Math.floor((seconds % 10) + 2);
+                } else {
+                    const subSlot = Math.floor(((seconds - 30) % 30) / 7.5);
+                    currentAction = ["PUL", "LPS", "SPU", "ULS"][subSlot] || "ULS";
+                    repsStage = Math.floor(((seconds - 30) % 10) + 3);
+                }
+            }
+            
+            setsStage = Math.max(1, Math.min(12, setsStage));
+            repsStage = Math.max(1, Math.min(12, repsStage));
+            const biokineticCoordinate = `${setsStage}${currentAction}${repsStage}`;
+
+            const elDial = $('z-dial');
+            if (elDial) elDial.textContent = biokineticCoordinate;
+
+            // Cada segundo par, disparamos una onda sutil en sincronía con el pulso biológico
+            if (seconds % 2 === 0 && now.getMilliseconds() < 100) {
+                desplegarOndaBiocinetica(setsStage / 6); // La amplitud varía según la fase de telemetría setsStage
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateZ();
+            setInterval(updateZ, 1000);
+
+            // Re-vincular interacción con el acrílico central
+            const container = $('artepanel-pack-container');
+            if (container) {
+                container.addEventListener('click', () => {
+                    isDialTextRevealed = !isDialTextRevealed;
+                    const sandwatchGroup = $('sandwatch-group');
+                    if (sandwatchGroup) {
+                        if (isDialTextRevealed) {
+                            sandwatchGroup.style.opacity = "1";
+                            sandwatchGroup.style.pointerEvents = "auto";
+                        } else {
+                            sandwatchGroup.style.opacity = "0.03"; 
+                            sandwatchGroup.style.pointerEvents = "none";
+                        }
+                    }
+                    // Forzar un pulso de onda biológica en respuesta al tacto directo
+                    desplegarOndaBiocinetica(2.5); 
+                    if (navigator.vibrate) navigator.vibrate(12);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

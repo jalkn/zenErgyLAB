@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link class="icon" type="image/png" href="../img/favicon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ZENERGY.TECH-LAB - Roadmap</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Plus+Jakarta+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../src/styles/global.css">
+    
+    <style>
+        .roadmap-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            width: 100%;
+            max-width: 480px;
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            text-align: left;
+        }
+        .roadmap-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--sky-border);
+            background: rgba(8, 47, 73, 0.2);
+            backdrop-filter: blur(8px);
+        }
+        .roadmap-item input[type="checkbox"] {
+            accent-color: var(--sky-accent);
+            width: 14px;
+            height: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Overlays -->
+    <div id="page-bg-overlay"></div>
+    <div class="ambient-gradient"></div>
+        
+    <!-- BLOCK 1: Header Bar -->
+    <header class="header-container">
+        <span class="header-brand-text">ZENERGY.TECH-LAB</span>
+    </header>
+
+    <!-- BLOCK 2: Central Visualizer Container -->
+    <main class="main-visualizer-container">
+        <ul class="roadmap-list">
+            <li class="roadmap-item">
+                <input type="checkbox" checked disabled>
+                <span>Full English translation across codebase, comments, and assets.</span>
+            </li>
+            <li class="roadmap-item">
+                <input type="checkbox" checked disabled>
+                <span>Streamlined Block 4 into single variant navigation action.</span>
+            </li>
+            <li class="roadmap-item">
+                <input type="checkbox" checked disabled>
+                <span>Render dual simultaneous layers with scaled-down background asset (.pack-img-back).</span>
+            </li>
+            <li class="roadmap-item">
+                <input type="checkbox" checked disabled>
+                <span>Purged inspect mode toggles and unreferenced data attributes across JS core.</span>
+            </li>
+        </ul>
+    </main>
+
+    <!-- BLOCK 3: Product Label Strip -->
+    <div class="info-strip">
+        <div class="info-strip-content">
+            <span>ROADMAP MONITOR</span>
+            <span style="opacity: 0.7;">|</span>
+            <span>v1.0.9</span>
+        </div>
+    </div>
+
+    <!-- BLOCK 4: Actions Grid -->
+    <div class="action-controls-grid single-action">
+        <button onclick="window.location.href='../index.html'" title="Return to Visualizer" class="btn-tele-glass">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" class="icon-stroke">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- BLOCK 5: Footer Bar -->
+    <footer class="header-container footer-container">
+        <span class="header-brand-text">ROADMAP FOOTER</span>
+    </footer>
+
+</body>
+</html>
