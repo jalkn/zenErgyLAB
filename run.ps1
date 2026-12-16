@@ -501,59 +501,96 @@ Write-Utf8NoBom -Path (Join-Path $rootDir "app.js")     -Content $appJs
 
 Write-Host "`n[OK] Archivos WebAR generados en la raíz: $rootDir" -ForegroundColor Cyan
 
-# 6. Compilación automática de ./assets/target.mind si existe el PNG maestro
+# 6. Compilación automática de ./assets/target.mind vía Headless Chromium
 $pngFiles = Get-ChildItem -Path $assetsDir -Filter "*.png" | Select-Object -First 1
 
 if ($null -eq $pngFiles) {
     Write-Host "`n[PENDIENTE] No se encontró ningún archivo .png en ./assets/" -ForegroundColor Yellow
-    Write-Host "  1. Coloca tu imagen maestra (ej. target-01_2.png) dentro de: $assetsDir"
-    Write-Host "  2. Vuelve a ejecutar .\run.ps1 para compilar ./assets/target.mind automáticamente.`n"
+    Write-Host "  1. Coloca tu imagen maestra dentro de: $assetsDir"
+    Write-Host "  2. Vuelve a ejecutar ./run.ps1`n"
     exit 0
 }
 
-$targetPngPath = $pngFiles.FullName
+$targetPngPath  = $pngFiles.FullName
 $targetMindPath = Join-Path $assetsDir "target.mind"
 
 Write-Host "`n[COMPILANDO] Imagen detectada: $($pngFiles.Name)" -ForegroundColor Yellow
 
-# Verificar si Node.js está instalado
 if (-not (Get-Command "node" -ErrorAction SilentlyContinue)) {
-    Write-Host "[AVISO] Node.js no está instalado en este equipo." -ForegroundColor Red
-    Write-Host "  Compila manualmente $($pngFiles.Name) en: https://hiukim.github.io/mind-ar-js-doc/tools/compile/"
-    Write-Host "  Y guarda el resultado como: $targetMindPath`n"
+    Write-Host "[AVISO] Node.js no está instalado. Compila manualmente en: https://hiukim.github.io/mind-ar-js-doc/tools/compile/" -ForegroundColor Red
     exit 0
 }
 
-# Instalar dependencias locales (ignoradas por .gitignore) si no existen
-if (-not (Test-Path (Join-Path $rootDir "node_modules\mind-ar"))) {
-    Write-Host "Instalando compilador local (mind-ar + canvas)..." -ForegroundColor DarkGray
+if (-not (Test-Path (Join-Path $rootDir "node_modules\playwright"))) {
+    Write-Host "Instalando Playwright (Chromium headless)..." -ForegroundColor DarkGray
     Push-Location $rootDir
-    npm install --no-save mind-ar canvas | Out-Null
+    npm install --no-save playwright | Out-Null
+    npx playwright install chromium | Out-Null
     Pop-Location
 }
 
-# Crear script temporal de compilación Node ES Module
-$compileScript = @"
-import { OfflineCompiler } from 'mind-ar/src/image-target/offline-compiler.js';
-import { loadImage } from 'canvas';
-import { writeFile } from 'fs/promises';
+# Here-string literal (@' ... '@) para que PowerShell no toque los backticks de JS
+$compileScript = @'
+import { chromium } from 'playwright';
+import fs from 'fs';
 
-const image = await loadImage(process.argv[2]);
-const compiler = new OfflineCompiler();
-await compiler.compileImageTargets([image], (progress) => {
-  process.stdout.write('\rProgreso de compilación: ' + progress.toFixed(1) + '%');
+const pngPath = process.argv[2];
+const outPath = process.argv[3];
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage();
+
+const htmlContent = [
+  '<!DOCTYPE html><html><head>',
+  '<script type="importmap">{"imports":{"mindar-image":"https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"}}</script>',
+  '</head><body><script type="module">',
+  "import { Compiler } from 'mindar-image';",
+  'window.compileTarget = async (dataUrl) => {',
+  '  const img = new Image();',
+  '  img.src = dataUrl;',
+  '  await img.decode();',
+  '  const compiler = new Compiler();',
+  '  await compiler.compileImageTargets([img], (progress) => {',
+  "    console.log('PROGRESS:' + progress.toFixed(1));",
+  '  });',
+  '  const buffer = await compiler.exportData();',
+  '  return Array.from(new Uint8Array(buffer));',
+  '};',
+  '</script></body></html>'
+].join('\n');
+
+await page.setContent(htmlContent, { waitUntil: 'networkidle' });
+
+page.on('console', msg => {
+  const text = msg.text();
+  if (text.startsWith('PROGRESS:')) {
+    process.stdout.write('\rProgreso de compilación: ' + text.replace('PROGRESS:', '') + '%');
+  }
 });
+
+const base64Png = fs.readFileSync(pngPath).toString('base64');
+const dataUrl = 'data:image/png;base64,' + base64Png;
+
+const byteArray = await page.evaluate(async (url) => {
+  return await window.compileTarget(url);
+}, dataUrl);
+
 console.log('');
-const exportedBuffer = compiler.exportData();
-await writeFile(process.argv[3], exportedBuffer);
-"@
+fs.writeFileSync(outPath, Buffer.from(byteArray));
+await browser.close();
+'@
 
 $compileMjsPath = Join-Path $rootDir "compile.mjs"
 Write-Utf8NoBom -Path $compileMjsPath -Content $compileScript
 
 try {
     node $compileMjsPath $targetPngPath $targetMindPath
-    Write-Host "[LISTO] ./assets/target.mind generado exitosamente." -ForegroundColor Green
+    if ((Test-Path $targetMindPath) -and ((Get-Item $targetMindPath).Length -gt 1024)) {
+        $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
+        Write-Host "[LISTO] ./assets/target.mind generado exitosamente ($sizeKb KB)." -ForegroundColor Green
+    } else {
+        throw "No se generó ./assets/target.mind o está vacío"
+    }
 } finally {
     if (Test-Path $compileMjsPath) {
         Remove-Item $compileMjsPath -Force
