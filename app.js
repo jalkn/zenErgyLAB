@@ -118,7 +118,7 @@ async function initAR() {
   anchor.group.add(sceneGroup);
 
   const lionsMane = createLionsManeMesh();
-  lionsMane.position.set(0, 0, 0.28);
+  lionsMane.position.set(0, 0.08, 0.28);
   sceneGroup.add(lionsMane);
 
   const ringGeo = new THREE.RingGeometry(0.46, 0.485, 64);

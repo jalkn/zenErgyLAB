@@ -20,12 +20,13 @@ function Write-Utf8NoBom {
     [System.IO.File]::WriteAllText($Path, $Content, $utf8NoBom)
 }
 
-# 2. Generar .gitignore para evitar subir node_modules a GitHub Pages
+# 2. Generar .gitignore para mantener limpio el despliegue en GitHub Pages
 $gitignoreContent = @'
 node_modules/
 package.json
 package-lock.json
 compile.mjs
+bashes/
 .DS_Store
 '@
 Write-Utf8NoBom -Path (Join-Path $rootDir ".gitignore") -Content $gitignoreContent
@@ -37,7 +38,7 @@ $indexHtml = @'
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Lion's Mane 500mg AR | zenergy.world</title>
+  <title>Lion's Mane AR | zenergy.world</title>
   <link rel="stylesheet" href="./styles.css" />
 
   <script type="importmap">
@@ -60,10 +61,10 @@ $indexHtml = @'
 
   <div id="scan-reticle" class="scan-reticle">
     <div class="circle-guide">
-      <div class="flip-icon">↻</div>
+      <div class="target-crosshair">+</div>
     </div>
-    <p class="guide-title">VOLTEA EL EMPAQUE</p>
-    <p class="guide-sub">Apunta la cámara a la etiqueta frontal<br><strong>LION'S MANE 500MGRS</strong></p>
+    <p class="guide-title">ESCANEA LA ETIQUETA</p>
+    <p class="guide-sub">Enfoca el símbolo ZENERGY y texto<br><strong>LION'S MANE</strong></p>
   </div>
 
   <section id="info-card" class="info-card hidden">
@@ -91,7 +92,7 @@ $indexHtml = @'
 # 4. Generar styles.css en la raíz
 $stylesCss = @'
 :root {
-  --bg-dark: rgba(8, 10, 14, 0.88);
+  --bg-dark: rgba(5, 7, 10, 0.9);
   --border-color: rgba(255, 255, 255, 0.22);
   --accent: #00e5ff;
   --text-main: #ffffff;
@@ -172,9 +173,9 @@ body, html {
 }
 
 .circle-guide {
-  width: 220px;
-  height: 220px;
-  border: 2px dashed rgba(0, 229, 255, 0.75);
+  width: 230px;
+  height: 230px;
+  border: 1.5px dashed rgba(0, 229, 255, 0.75);
   border-radius: 50%;
   margin-bottom: 18px;
   display: flex;
@@ -183,10 +184,10 @@ body, html {
   animation: pulse 2.4s infinite ease-in-out;
 }
 
-.flip-icon {
-  font-size: 36px;
+.target-crosshair {
+  font-size: 28px;
   color: var(--accent);
-  animation: spinSlow 4s linear infinite;
+  opacity: 0.85;
 }
 
 .guide-title {
@@ -210,13 +211,8 @@ body, html {
 }
 
 @keyframes pulse {
-  0%, 100% { transform: scale(0.96); opacity: 0.6; }
+  0%, 100% { transform: scale(0.96); opacity: 0.65; }
   50% { transform: scale(1.03); opacity: 1; }
-}
-
-@keyframes spinSlow {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
 }
 
 .info-card {
@@ -427,7 +423,7 @@ async function initAR() {
   anchor.group.add(sceneGroup);
 
   const lionsMane = createLionsManeMesh();
-  lionsMane.position.set(0, 0, 0.28);
+  lionsMane.position.set(0, 0.08, 0.28);
   sceneGroup.add(lionsMane);
 
   const ringGeo = new THREE.RingGeometry(0.46, 0.485, 64);
@@ -501,20 +497,36 @@ Write-Utf8NoBom -Path (Join-Path $rootDir "app.js")     -Content $appJs
 
 Write-Host "`n[OK] Archivos WebAR generados en la raíz: $rootDir" -ForegroundColor Cyan
 
-# 6. Compilación automática de ./assets/target.mind vía Headless Chromium
-$pngFiles = Get-ChildItem -Path $assetsDir -Filter "*.png" | Select-Object -First 1
+# 6. Compilación de ./assets/target.mind (soporta .png, .jpg, .jpeg)
+$targetMindPath = Join-Path $assetsDir "target.mind"
+$targetImage = Get-ChildItem -Path $assetsDir -File |
+    Where-Object { $_.Extension -match '^\.(png|jpe?g)$' } |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
 
-if ($null -eq $pngFiles) {
-    Write-Host "`n[PENDIENTE] No se encontró ningún archivo .png en ./assets/" -ForegroundColor Yellow
-    Write-Host "  1. Coloca tu imagen maestra dentro de: $assetsDir"
+if ($null -eq $targetImage) {
+    if (Test-Path $targetMindPath) {
+        $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
+        Write-Host "`n[OK] Usando ./assets/target.mind existente ($sizeKb KB).`n" -ForegroundColor Green
+        exit 0
+    }
+    Write-Host "`n[PENDIENTE] No se encontró imagen (.png/.jpg/.jpeg) ni target.mind en ./assets/" -ForegroundColor Yellow
+    Write-Host "  1. Coloca target-01.jpeg o target.mind dentro de: $assetsDir"
     Write-Host "  2. Vuelve a ejecutar ./run.ps1`n"
     exit 0
 }
 
-$targetPngPath  = $pngFiles.FullName
-$targetMindPath = Join-Path $assetsDir "target.mind"
+# Saltar recompilación si target.mind ya es más reciente que la imagen fuente
+if ((Test-Path $targetMindPath) -and ((Get-Item $targetMindPath).LastWriteTime -ge $targetImage.LastWriteTime)) {
+    $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
+    Write-Host "`n[OK] ./assets/target.mind ya está actualizado respecto a $($targetImage.Name) ($sizeKb KB).`n" -ForegroundColor Green
+    exit 0
+}
 
-Write-Host "`n[COMPILANDO] Imagen detectada: $($pngFiles.Name)" -ForegroundColor Yellow
+$targetImgPath = $targetImage.FullName
+$mimeType = if ($targetImage.Extension -match '^\.jpe?g$') { "image/jpeg" } else { "image/png" }
+
+Write-Host "`n[COMPILANDO] Imagen detectada: $($targetImage.Name) ($mimeType)" -ForegroundColor Yellow
 
 if (-not (Get-Command "node" -ErrorAction SilentlyContinue)) {
     Write-Host "[AVISO] Node.js no está instalado. Compila manualmente en: https://hiukim.github.io/mind-ar-js-doc/tools/compile/" -ForegroundColor Red
@@ -529,13 +541,13 @@ if (-not (Test-Path (Join-Path $rootDir "node_modules\playwright"))) {
     Pop-Location
 }
 
-# Here-string literal (@' ... '@) para que PowerShell no toque los backticks de JS
 $compileScript = @'
 import { chromium } from 'playwright';
 import fs from 'fs';
 
-const pngPath = process.argv[2];
-const outPath = process.argv[3];
+const imgPath  = process.argv[2];
+const outPath  = process.argv[3];
+const mimeType = process.argv[4] || 'image/jpeg';
 
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
@@ -568,8 +580,8 @@ page.on('console', msg => {
   }
 });
 
-const base64Png = fs.readFileSync(pngPath).toString('base64');
-const dataUrl = 'data:image/png;base64,' + base64Png;
+const base64Img = fs.readFileSync(imgPath).toString('base64');
+const dataUrl = `data:${mimeType};base64,${base64Img}`;
 
 const byteArray = await page.evaluate(async (url) => {
   return await window.compileTarget(url);
@@ -584,7 +596,7 @@ $compileMjsPath = Join-Path $rootDir "compile.mjs"
 Write-Utf8NoBom -Path $compileMjsPath -Content $compileScript
 
 try {
-    node $compileMjsPath $targetPngPath $targetMindPath
+    node $compileMjsPath $targetImgPath $targetMindPath $mimeType
     if ((Test-Path $targetMindPath) -and ((Get-Item $targetMindPath).Length -gt 1024)) {
         $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
         Write-Host "[LISTO] ./assets/target.mind generado exitosamente ($sizeKb KB)." -ForegroundColor Green
