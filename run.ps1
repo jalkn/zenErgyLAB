@@ -497,25 +497,57 @@ Write-Utf8NoBom -Path (Join-Path $rootDir "app.js")     -Content $appJs
 
 Write-Host "`n[OK] Archivos WebAR generados en la raíz: $rootDir" -ForegroundColor Cyan
 
-# 6. Compilación multi-target de ./assets/target.mind (todos los target-*)
+# 6. Compilación de ./assets/target.mind (soporta .png, .jpg, .jpeg)
 $targetMindPath = Join-Path $assetsDir "target.mind"
-$targetImages = Get-ChildItem -Path $assetsDir -File |
-    Where-Object { $_.Name -match '^target-.*\.(png|jpe?g)$' } |
-    Sort-Object Name
+$targetImage = Get-ChildItem -Path $assetsDir -File |
+    Where-Object { $_.Extension -match '^\.(png|jpe?g)$' } |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
 
-if ($targetImages.Count -eq 0) {
-    Write-Host "`n[PENDIENTE] No se encontraron imágenes target-* en ./assets/" -ForegroundColor Yellow
+if ($null -eq $targetImage) {
+    if (Test-Path $targetMindPath) {
+        $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
+        Write-Host "`n[OK] Usando ./assets/target.mind existente ($sizeKb KB).`n" -ForegroundColor Green
+        exit 0
+    }
+    Write-Host "`n[PENDIENTE] No se encontró imagen (.png/.jpg/.jpeg) ni target.mind en ./assets/" -ForegroundColor Yellow
+    Write-Host "  1. Coloca target-01.jpeg o target.mind dentro de: $assetsDir"
+    Write-Host "  2. Vuelve a ejecutar ./run.ps1`n"
     exit 0
 }
 
-Write-Host "`n[COMPILANDO] $($targetImages.Count) targets detectados: $($targetImages.Name -join ', ')" -ForegroundColor Yellow
+# Saltar recompilación si target.mind ya es más reciente que la imagen fuente
+if ((Test-Path $targetMindPath) -and ((Get-Item $targetMindPath).LastWriteTime -ge $targetImage.LastWriteTime)) {
+    $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
+    Write-Host "`n[OK] ./assets/target.mind ya está actualizado respecto a $($targetImage.Name) ($sizeKb KB).`n" -ForegroundColor Green
+    exit 0
+}
+
+$targetImgPath = $targetImage.FullName
+$mimeType = if ($targetImage.Extension -match '^\.jpe?g$') { "image/jpeg" } else { "image/png" }
+
+Write-Host "`n[COMPILANDO] Imagen detectada: $($targetImage.Name) ($mimeType)" -ForegroundColor Yellow
+
+if (-not (Get-Command "node" -ErrorAction SilentlyContinue)) {
+    Write-Host "[AVISO] Node.js no está instalado. Compila manualmente en: https://hiukim.github.io/mind-ar-js-doc/tools/compile/" -ForegroundColor Red
+    exit 0
+}
+
+if (-not (Test-Path (Join-Path $rootDir "node_modules\playwright"))) {
+    Write-Host "Instalando Playwright (Chromium headless)..." -ForegroundColor DarkGray
+    Push-Location $rootDir
+    npm install --no-save playwright | Out-Null
+    npx playwright install chromium | Out-Null
+    Pop-Location
+}
 
 $compileScript = @'
 import { chromium } from 'playwright';
 import fs from 'fs';
 
-const outPath = process.argv[2];
-const imgArgs = process.argv.slice(3); // pares path|mime
+const imgPath  = process.argv[2];
+const outPath  = process.argv[3];
+const mimeType = process.argv[4] || 'image/jpeg';
 
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
@@ -525,15 +557,12 @@ const htmlContent = [
   '<script type="importmap">{"imports":{"mindar-image":"https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"}}</script>',
   '</head><body><script type="module">',
   "import { Compiler } from 'mindar-image';",
-  'window.compileTargets = async (dataUrls) => {',
-  '  const imgs = await Promise.all(dataUrls.map(async (url) => {',
-  '    const img = new Image();',
-  '    img.src = url;',
-  '    await img.decode();',
-  '    return img;',
-  '  }));',
+  'window.compileTarget = async (dataUrl) => {',
+  '  const img = new Image();',
+  '  img.src = dataUrl;',
+  '  await img.decode();',
   '  const compiler = new Compiler();',
-  '  await compiler.compileImageTargets(imgs, (progress) => {',
+  '  await compiler.compileImageTargets([img], (progress) => {',
   "    console.log('PROGRESS:' + progress.toFixed(1));",
   '  });',
   '  const buffer = await compiler.exportData();',
@@ -551,15 +580,12 @@ page.on('console', msg => {
   }
 });
 
-const dataUrls = imgArgs.map(entry => {
-  const [filePath, mime] = entry.split('|');
-  const b64 = fs.readFileSync(filePath).toString('base64');
-  return `data:${mime};base64,${b64}`;
-});
+const base64Img = fs.readFileSync(imgPath).toString('base64');
+const dataUrl = `data:${mimeType};base64,${base64Img}`;
 
-const byteArray = await page.evaluate(async (urls) => {
-  return await window.compileTargets(urls);
-}, dataUrls);
+const byteArray = await page.evaluate(async (url) => {
+  return await window.compileTarget(url);
+}, dataUrl);
 
 console.log('');
 fs.writeFileSync(outPath, Buffer.from(byteArray));
@@ -569,16 +595,16 @@ await browser.close();
 $compileMjsPath = Join-Path $rootDir "compile.mjs"
 Write-Utf8NoBom -Path $compileMjsPath -Content $compileScript
 
-$argList = @($compileMjsPath, $targetMindPath)
-foreach ($img in $targetImages) {
-    $mime = if ($img.Extension -match '^\.jpe?g$') { "image/jpeg" } else { "image/png" }
-    $argList += "$($img.FullName)|$mime"
-}
-
 try {
-    & node @argList
-    $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
-    Write-Host "[LISTO] ./assets/target.mind multi-target generado ($sizeKb KB)." -ForegroundColor Green
+    node $compileMjsPath $targetImgPath $targetMindPath $mimeType
+    if ((Test-Path $targetMindPath) -and ((Get-Item $targetMindPath).Length -gt 1024)) {
+        $sizeKb = [math]::Round((Get-Item $targetMindPath).Length / 1KB, 1)
+        Write-Host "[LISTO] ./assets/target.mind generado exitosamente ($sizeKb KB)." -ForegroundColor Green
+    } else {
+        throw "No se generó ./assets/target.mind o está vacío"
+    }
 } finally {
-    if (Test-Path $compileMjsPath) { Remove-Item $compileMjsPath -Force }
+    if (Test-Path $compileMjsPath) {
+        Remove-Item $compileMjsPath -Force
+    }
 }
